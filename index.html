@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Aid Project — Achievements Report</title>
+<style>
+  :root {
+    --accent: #C8102E;
+    --accent-glow: rgba(200, 16, 46, 0.45);
+    --gold: #FFB800;
+    --text: #ffffff;
+    --text-dim: #c8c8d8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden; background: #000;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+    color: var(--text); -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Viewport ─────────────────────────────────────────── */
+  .viewport { position: fixed; inset: 0; display: grid; place-items: center; background: #000; }
+  .stage {
+    position: relative; width: 1280px; height: 720px;
+    background: linear-gradient(135deg, #1a1a2e 0%, #0a0a14 100%);
+    overflow: hidden; transform-origin: center;
+    box-shadow: 0 0 120px rgba(0,0,0,0.9);
+    border-top: 5px solid var(--accent);
+    border-bottom: 5px solid var(--accent);
+  }
+  .stage::before {
+    content: ''; position: absolute; inset: -15%;
+    background:
+      radial-gradient(circle at 15% 25%, rgba(200,16,46,0.20) 0%, transparent 45%),
+      radial-gradient(circle at 85% 75%, rgba(60,90,200,0.15) 0%, transparent 45%),
+      radial-gradient(circle at 50% 50%, rgba(255,184,0,0.05) 0%, transparent 60%);
+    animation: bgShift 28s ease-in-out infinite alternate; pointer-events: none;
+  }
+  @keyframes bgShift {
+    0%   { transform: scale(1) rotate(0deg); }
+    100% { transform: scale(1.18) rotate(4deg); }
+  }
+
+  /* ── Slides ──────────────────────────────────────────── */
+  .slides { position: absolute; inset: 0; }
+  .slide {
+    position: absolute; inset: 0; padding: 56px 76px;
+    display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; transition: opacity 0.55s ease; pointer-events: none;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; }
+
+  .anim { opacity: 1; transform: none; }
+  .slide.active .anim {
+    animation: riseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 0.11s);
+  }
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Typography ──────────────────────────────────────── */
+  .eyebrow {
+    font-size: 14px; font-weight: 700; letter-spacing: 0.30em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 16px;
+  }
+  .slide-title {
+    font-size: 46px; font-weight: 800; line-height: 1.12;
+    letter-spacing: -0.02em; color: var(--text); max-width: 1120px;
+  }
+  .slide-title.sm { font-size: 38px; }
+  .divider {
+    width: 90px; height: 4px; background: var(--accent);
+    margin: 20px 0 28px; border-radius: 2px;
+    box-shadow: 0 0 18px var(--accent-glow);
+  }
+  .bullets { list-style: none; max-width: 1040px; }
+  .bullets li {
+    font-size: 21px; line-height: 1.5; color: var(--text-dim);
+    padding-left: 32px; position: relative; margin-bottom: 14px;
+  }
+  .bullets li::before {
+    content: ''; position: absolute; left: 0; top: 12px;
+    width: 11px; height: 11px; background: var(--accent);
+    border-radius: 50%; box-shadow: 0 0 14px var(--accent-glow);
+  }
+  .bullets li strong { color: #fff; font-weight: 700; }
+
+  /* ── Title slide ─────────────────────────────────────── */
+  .title-slide { justify-content: center; align-items: center; text-align: center; }
+  .title-slide h1 {
+    font-size: 88px; font-weight: 900; letter-spacing: -0.045em; line-height: 1;
+    background: linear-gradient(180deg, #ffffff 0%, #b8b8cc 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; margin: 10px 0;
+  }
+  .title-slide .subtitle {
+    font-size: 22px; color: var(--text-dim); letter-spacing: 0.02em; margin-top: 10px;
+  }
+  .title-slide .credit {
+    font-size: 14px; color: var(--accent);
+    letter-spacing: 0.22em; text-transform: uppercase; margin-top: 26px;
+  }
+  .title-slide .rule {
+    width: 160px; height: 3px; background: var(--accent);
+    margin: 26px auto 0; box-shadow: 0 0 20px var(--accent-glow);
+  }
+
+  /* ── Logo strip (title slide) ────────────────────────── */
+  .logo-strip {
+    display: flex; align-items: center; justify-content: center;
+    gap: 44px; margin-top: 40px;
+    padding: 22px 40px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    backdrop-filter: blur(8px);
+  }
+  .logo-slot {
+    height: 68px; min-width: 90px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-slot img {
+    max-height: 100%; max-width: 140px;
+    object-fit: contain;
+    filter: brightness(1.05);
+  }
+  .logo-slot.error {
+    font-size: 11px; color: var(--text-dim); text-align: center;
+    padding: 6px 10px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px;
+  }
+  .logo-slot.error img { display: none; }
+  .logo-slot.error::after { content: attr(data-label); }
+
+  /* ── Info cards ──────────────────────────────────────── */
+  .info-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 18px; margin-top: 26px; max-width: 1100px;
+  }
+  .info-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-top: 3px solid var(--accent);
+    border-radius: 12px; padding: 22px 22px; backdrop-filter: blur(8px);
+  }
+  .info-label {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+  }
+  .info-value { font-size: 18px; font-weight: 600; color: #fff; line-height: 1.3; }
+
+  /* ── Pillars ─────────────────────────────────────────── */
+  .pillars {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 16px; margin-top: 30px; max-width: 1100px;
+  }
+  .pillar {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 20px 20px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .pillar-num { font-size: 12px; font-weight: 900; letter-spacing: 0.1em; color: var(--accent); }
+  .pillar-name { font-size: 16px; font-weight: 600; color: #fff; line-height: 1.25; }
+
+  /* ── Stats ───────────────────────────────────────────── */
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 20px; margin-top: 32px; max-width: 1100px;
+  }
+  .stat {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px; padding: 26px 24px; backdrop-filter: blur(8px);
+  }
+  .stat-num {
+    font-size: 56px; font-weight: 900; color: var(--gold);
+    line-height: 1; letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 24px rgba(255,184,0,0.25);
+  }
+  .stat-label {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.10em;
+    text-transform: uppercase; color: var(--text-dim);
+    margin-top: 12px; line-height: 1.4;
+  }
+
+  /* ── Badge ───────────────────────────────────────────── */
+  .badge {
+    display: flex; align-items: center; gap: 16px;
+    background: linear-gradient(135deg, rgba(200,16,46,0.18), rgba(255,184,0,0.08));
+    border: 1px solid rgba(255,184,0,0.35);
+    border-radius: 12px; padding: 18px 22px; margin-top: 24px; max-width: 980px;
+  }
+  .badge-icon {
+    width: 44px; height: 44px; background: var(--gold); color: #000;
+    border-radius: 50%; display: grid; place-items: center;
+    font-size: 22px; font-weight: 900; flex-shrink: 0;
+    box-shadow: 0 0 24px rgba(255,184,0,0.5);
+  }
+  .badge-text { font-size: 17px; line-height: 1.45; color: var(--text-dim); }
+  .badge-text strong { color: #fff; font-weight: 700; }
+
+  /* ── Watermark ───────────────────────────────────────── */
+  .watermark {
+    position: absolute; bottom: -70px; right: 30px;
+    font-size: 340px; font-weight: 900; color: rgba(200,16,46,0.07);
+    line-height: 1; letter-spacing: -0.05em; pointer-events: none; user-select: none;
+  }
+
+  /* ── Image showcase (single large image) ─────────────── */
+  .image-frame {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    margin-top: 18px; min-height: 0; position: relative;
+  }
+  .image-frame img {
+    max-width: 100%; max-height: 100%;
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+    object-fit: contain;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .image-frame.error {
+    border: 1px dashed rgba(255,255,255,0.15);
+    border-radius: 12px; padding: 40px;
+  }
+  .image-frame.error img { display: none; }
+  .image-frame.error::after {
+    content: '⚠️  Image could not load — ' attr(data-label);
+    color: var(--text-dim); font-size: 15px;
+  }
+
+  /* ── Image gallery (multiple images) ─────────────────── */
+  .gallery {
+    flex: 1; display: grid; gap: 12px; margin-top: 18px; min-height: 0;
+  }
+  .gallery.g-2 { grid-template-columns: repeat(2, 1fr); grid-template-rows: 1fr; }
+  .gallery.g-3 { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
+  .gallery.g-4 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .gallery.g-5 { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .gallery.g-5 > :nth-child(4), .gallery.g-5 > :nth-child(5) { grid-column: span 1; }
+  .gallery.g-3-wide { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
+
+  .gallery-item {
+    position: relative; border-radius: 10px; overflow: hidden;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 0;
+  }
+  .gallery-item img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+  .gallery-item:hover img { transform: scale(1.05); }
+  .gallery-item.error::after {
+    content: '⚠️'; font-size: 30px; color: var(--text-dim);
+  }
+
+  /* ── Before / After pair ─────────────────────────────── */
+  .ba-row {
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+    gap: 16px; margin-top: 18px; min-height: 0;
+  }
+  .ba-col { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-height: 0; }
+  .ba-label {
+    font-size: 12px; font-weight: 800; letter-spacing: 0.20em;
+    text-transform: uppercase; padding: 6px 0;
+  }
+  .ba-label.before { color: #FF6B6B; }
+  .ba-label.after  { color: #4ADE80; }
+  .ba-images {
+    display: grid; grid-template-rows: repeat(3, 1fr);
+    gap: 8px; min-height: 0;
+  }
+  .ba-images.two { grid-template-rows: repeat(2, 1fr); }
+  .ba-images .gallery-item { border-radius: 8px; }
+
+  /* ── HUD ─────────────────────────────────────────────── */
+  .hud {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(0,0,0,0.55); padding: 8px 18px; border-radius: 100px;
+    border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(20px);
+    opacity: 0; transition: opacity 0.3s ease; z-index: 50;
+  }
+  .stage:hover .hud { opacity: 1; }
+  .hud-btn {
+    background: transparent; border: 0; color: #fff;
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+    display: grid; place-items: center; font-size: 18px; line-height: 1;
+    transition: background 0.2s;
+  }
+  .hud-btn:hover { background: rgba(255,255,255,0.15); }
+  .hud-counter {
+    font-size: 13px; font-weight: 700; color: var(--text-dim);
+    letter-spacing: 0.08em; min-width: 56px; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Progress bar ────────────────────────────────────── */
+  .progress {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 3px; background: rgba(255,255,255,0.07); z-index: 60;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent);
+    width: 0%; box-shadow: 0 0 14px var(--accent-glow);
+  }
+
+  /* ── Reduced motion ──────────────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    .slide.active .anim { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+    .stage::before { animation: none; }
+    .slide { transition-duration: 0.01s; }
+  }
+</style>
+</head>
+<body>
+
+<div class="viewport">
+  <div class="stage" id="stage">
+    <div class="slides" id="slides">
+
+      <!-- 1 · TITLE + LOGOS ─────────────────────────────── -->
+      <section class="slide title-slide" data-duration="6">
+        <div class="eyebrow anim" style="--i:0">Achievements Record 2</div>
+        <h1 class="anim" style="--i:1">Music Aid Project</h1>
+        <div class="rule anim" style="--i:2"></div>
+        <div class="subtitle anim" style="--i:3">Sudanese Red Crescent Society — Northern State Branch</div>
+        <div class="credit anim" style="--i:4">With support from the Swedish Red Cross &amp; Radiohjälpen</div>
+        <div class="logo-strip anim" style="--i:5">
+          <div class="logo-slot" data-label="SRCS">
+            <img data-gid="1jGDy64KLfxla4AOFefd_Rz4G_l3MD8hZ" data-size="300" alt="SRCS">
+          </div>
+          <div class="logo-slot" data-label="Swedish RC">
+            <img data-gid="1A1jPsEH1dDTg05NIeurdkJbZjM1EdGKo" data-size="300" alt="Swedish Red Cross">
+          </div>
+          <div class="logo-slot" data-label="Radiohjälpen">
+            <img data-gid="1SnFFocK1S7JCZTNb1SlIyZJy9yCl0llY" data-size="300" alt="Radiohjälpen">
+          </div>
+          <div class="logo-slot" data-label="SMOH">
+            <img data-gid="1yTZGMK20yhND5hUVmelipXIW5wEyDGch" data-size="300" alt="State Ministry of Health">
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · OVERVIEW ──────────────────────────────────── -->
+      <section class="slide" data-duration="8">
+        <div class="eyebrow anim" style="--i:0">Project Overview</div>
+        <h2 class="slide-title anim" style="--i:1">An Integrated Programme</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="info-grid">
+          <div class="info-card anim" style="--i:3">
+            <div class="info-label">Donor</div>
+            <div class="info-value">Swedish Red Cross<br>Radiohjälpen</div>
+          </div>
+          <div class="info-card anim" style="--i:4">
+            <div class="info-label">Implementing Organization</div>
+            <div class="info-value">SRCS — Northern State Branch</div>
+          </div>
+          <div class="info-card anim" style="--i:5">
+            <div class="info-label">Implementation Areas</div>
+            <div class="info-value">Dongola &amp; Al Burgaig Localities</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 · LAUNCH HEADER ─────────────────────────────── -->
+      <section class="slide title-slide" data-duration="4">
+        <div class="eyebrow anim" style="--i:0">Phase 01</div>
+        <h1 class="anim" style="--i:1" style="font-size:72px">Project Launch</h1>
+        <div class="rule anim" style="--i:2"></div>
+        <div class="subtitle anim" style="--i:3">Institutional alignment &amp; stakeholder engagement in Northern State</div>
+      </section>
+
+      <!-- 4 · MOU SIGNING ───────────────────────────────── -->
+      <section class="slide" data-duration="6">
+        <div class="eyebrow anim" style="--i:0">Launch · Step 1</div>
+        <h2 class="slide-title sm anim" style="--i:1">Signing the MoU with the State Ministry of Health</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="image-frame anim" style="--i:3" data-label="MoU Signing">
+          <img data-gid="1BqpiMR5_gA8jGxhMUjZqL0yq__NdO8ku" data-size="1200" alt="MoU Signing">
+        </div>
+      </section>
+
+      <!-- 5 · STAKEHOLDER MEETING ───────────────────────── -->
+      <section class="slide" data-duration="6">
+        <div class="eyebrow anim" style="--i:0">Launch · Step 2</div>
+        <h2 class="slide-title sm anim" style="--i:1">Meeting with Stakeholders</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="gallery g-2 anim" style="--i:3">
+          <div class="gallery-item">
+            <img data-gid="1n79_mdpVYITMghQZipkv-_KX91jiblSJ" data-size="1000" alt="Stakeholder meeting 1">
+          </div>
+          <div class="gallery-item">
+            <img data-gid="1VdzGE6Y8GLoAW0yn75yslWeIYAWe72ZF" data-size="1000" alt="Stakeholder meeting 2">
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 · BASELINE HEADER ───────────────────────────── -->
+      <section class="slide title-slide" data-duration="4">
+        <div class="eyebrow anim" style="--i:0">Phase 02</div>
+        <h1 class="anim" style="--i:1" style="font-size:72px">Baseline Assessments</h1>
+        <div class="rule anim" style="--i:2"></div>
+        <div class="subtitle anim" style="--i:3">Understanding gaps before acting — in coordination with SMOH &amp; Dongola University</div>
+      </section>
+
+      <!-- 7 · HEALTH FACILITY GAPS ──────────────────────── -->
+      <section class="slide" data-duration="8">
+        <div class="eyebrow anim" style="--i:0">Baseline · 1</div>
+        <h2 class="slide-title sm anim" style="--i:1">Health Facility Gap Assessment — <span style="color:var(--gold)">16 Facilities</span> Assessed</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="gallery g-5 anim" style="--i:3">
+          <div class="gallery-item"><img data-gid="1OMUqceOiPs8SDxayACy9yir7SwJoqHnJ" data-size="800" alt="Facility assessment 1"></div>
+          <div class="gallery-item"><img data-gid="1VVCKY9lPooCb4ku30NXLgqciDZFYY_jw" data-size="800" alt="Facility assessment 2"></div>
+          <div class="gallery-item"><img data-gid="1iVsRaaPXbHRExLmn7QW9--TwfpkvkJZn" data-size="800" alt="Facility assessment 3"></div>
+          <div class="gallery-item"><img data-gid="1SLf-3fChnXJ0ps9iRlhB9txx3_58q2mK" data-size="800" alt="Facility assessment 4"></div>
+          <div class="gallery-item"><img data-gid="1VdzGE6Y8GLoAW0yn75yslWeIYAWe72ZF" data-size="800" alt="Facility assessment 5"></div>
+        </div>
+      </section>
+
+      <!-- 8 · COMMUNITY NEEDS ───────────────────────────── -->
+      <section class="slide" data-duration="6">
+        <div class="eyebrow anim" style="--i:0">Baseline · 2</div>
+        <h2 class="slide-title sm anim" style="--i:1">Community Needs &amp; Awareness Gaps Survey</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="gallery g-3 anim" style="--i:3">
+          <div class="gallery-item"><img data-gid="17rBspfqtsTEsoj9-ZEXJzsMtLpVoEcqX" data-size="900" alt="Community survey 1"></div>
+          <div class="gallery-item"><img data-gid="11_bUJHAPQCs1bFjbDpUzcapi4zxrSj1U" data-size="900" alt="Community survey 2"></div>
+          <div class="gallery-item"><img data-gid="1t-IPzuAQakvpssmC8m04k-SSri3CmiNZ" data-size="900" alt="Community survey 3"></div>
+        </div>
+      </section>
+
+      <!-- 9 · SURVEY RESULTS HEADER ─────────────────────── -->
+      <section class="slide title-slide" data-duration="4">
+        <div class="eyebrow anim" style="--i:0">Findings</div>
+        <h1 class="anim" style="--i:1" style="font-size:72px">KAP Survey Results</h1>
+        <div class="rule anim" style="--i:2"></div>
+        <div class="subtitle anim" style="--i:3">Knowledge · Attitudes · Practices across health staff, communities and volunteers</div>
+      </section>
+
+      <!-- 10 · HEALTH STAFF KAP ─────────────────────────── -->
+      <section class="slide" data-duration="8">
+        <div class="eyebrow anim" style="--i:0">KAP Results · 1 of 5</div>
+        <h2 class="slide-title sm anim" style="--i:1">Health Staff KAP</h2>
+        <div class="image-frame anim" style="--i:2" data-label="Health Staff KAP">
+          <img data-gid="177mxhHryHEfV_f0PZ0ovEaPUyPhbYVEr" data-size="1200" alt="Health Staff KAP">
+        </div>
+      </section>
+
+      <!-- 11 · COMMUNITY KAP ────────────────────────────── -->
+      <section class="slide" data-duration="8">
+        <div class="eyebrow anim" style="--i:0">KAP Results · 2 of 5</div>
+        <h2 class="slide-title sm anim" style="--i:1">Community KAP</h2>
+        <div class="image-frame anim" style="--i:2" data-label="Community KAP">
+          <img data-gid="141qC5tkaAZ-UqwmCblc7DkWY0N5bV3PL" data-size="1200" alt="Community KAP">
+        </div>
+      </section>
+
+      <!-- 12 · VOLUNTEERS KAP ───────────────────────────── -->
+      <section class="slide" data-duration="8">
+        <div class="eyebrow anim" style="--i:0">KAP Results · 3 of 5</div>
+        <h2 class="slide-title sm anim" style="--i:1">Volunteers &amp; PLA Facilitators KAP</h2>
+        <div class="image-frame anim" style="--i:2" data-label="Volunteers KAP">
+          <img data-gid="141qC5tkaAZ-UqwmCblc7DkWY0N5bV3PL" data-size="1200" alt="Volunteers KAP">
+        </div>
+      </section>
+
+      <!-- 13 · GENDER ROLES ─────────────────────────────── -->
+      <section class="slide" data-duration="8">
+        <div class="eyebrow anim" style="--i:0">KAP Results · 4 of 5</div>
+        <h2 class="slide-title sm anim" style="--i:1">Gender Roles &amp; Community Participation</h2>
+        <div class="image-frame anim" style="--i:2" data-label="Gender Roles">
+          <img data-gid="1hJ-_STX42qqlR4ZISKe6AomgmKlEZ4tD" data-size="1200" alt="Gender Roles">
+        </div>
+      </section>
+
+      <!-- 14 · MISTREATMENT PREVALENCE ──────────────────── -->
+      <section class="slide" data-duration="8">
+        <div class="eyebrow anim" style="--i:0">KAP Results · 5 of 5</div>
+        <h2 class="slide-title sm anim" style="--i:1">Mistreatment During Birth — KAP &amp; Prevalence</h2>
+        <div class="image-frame anim" style="--i:2" data-label="Mistreatment Prevalence">
+          <img data-gid="1cpusCp6KY1EbOMXMAaWaKPhDt-YnDJiW" data-size="1200" alt="Mistreatment prevalence">
+        </div>
+      </section>
+
+      <!-- 15 · SIX PILLARS ──────────────────────────────── -->
+      <section class="slide" data-duration="6">
+        <div class="eyebrow anim" style="--i:0">Six Pillars of Impact</div>
+        <h2 class="slide-title anim" style="--i:1">From Findings to Action</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="pillars">
+          <div class="pillar anim" style="--i:3"><span class="pillar-num">01</span><span class="pillar-name">Capacity Building</span></div>
+          <div class="pillar anim" style="--i:4"><span class="pillar-num">02</span><span class="pillar-name">Facility Rehabilitation</span></div>
+          <div class="pillar anim" style="--i:5"><span class="pillar-num">03</span><span class="pillar-name">Community Outreach</span></div>
+          <div class="pillar anim" style="--i:6"><span class="pillar-num">04</span><span class="pillar-name">Behaviour Change</span></div>
+          <div class="pillar anim" style="--i:7"><span class="pillar-num">05</span><span class="pillar-name">Women's Empowerment</span></div>
+          <div class="pillar anim" style="--i:8"><span class="pillar-num">06</span><span class="pillar-name">Infection Prevention</span></div>
+        </div>
+      </section>
+
+      <!-- 16 · SECTION 1 INTRO ──────────────────────────── -->
+      <section class="slide" data-duration="6">
+        <div class="watermark">01</div>
+        <div class="eyebrow anim" style="--i:0">Section One</div>
+        <h2 class="slide-title anim" style="--i:1">Capacity Building for Healthcare Personnel</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <ul class="bullets">
+          <li class="anim" style="--i:3">Investment in human resources as a <strong>fundamental pillar</strong> of healthcare development</li>
+          <li class="anim" style="--i:4">Training to improve competencies and quality of care for mothers and newborns</li>
+          <li class="anim" style="--i:5">Strengthening the delivery of <strong>efficient and effective services</strong></li>
+        </ul>
+      </section>
+
+      <!-- 17 · TRAINING PHOTOS ──────────────────────────── -->
+      <section class="slide" data-duration="7">
+        <div class="eyebrow anim" style="--i:0">Section One · In Practice</div>
+        <h2 class="slide-title sm anim" style="--i:1">Training Sessions</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="gallery g-5 anim" style="--i:3">
+          <div class="gallery-item"><img data-gid="1jigjiD8iGpraYwjMt-0jYvqoOFhOWsoZ" data-size="800" alt="Training 1"></div>
+          <div class="gallery-item"><img data-gid="1ORPLJAmbFa8tacF18yqaGOtlUCV3BJHk" data-size="800" alt="Training 2"></div>
+          <div class="gallery-item"><img data-gid="1h8e8D0eecP7I7IU3ElsLuNR6qjjXqCkf" data-size="800" alt="Training 3"></div>
+          <div class="gallery-item"><img data-gid="11aJpHxoHJlKR4udLAb3J-6Om0bKrGQkF" data-size="800" alt="Training 4"></div>
+          <div class="gallery-item"><img data-gid="1wm4mGIKrSitL-03dCKbH3PFPyTEA3mSX" data-size="800" alt="Training 5"></div>
+        </div>
+      </section>
+
+      <!-- 18 · SECTION 2 INTRO ──────────────────────────── -->
+      <section class="slide" data-duration="6">
+        <div class="watermark">02</div>
+        <div class="eyebrow anim" style="--i:0">Section Two</div>
+        <h2 class="slide-title anim" style="--i:1">Rehabilitation of Healthcare Facilities</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <ul class="bullets">
+          <li class="anim" style="--i:3">Delivery rooms rehabilitated and equipped — <strong>Bana North</strong> &amp; <strong>Guronti</strong> Health Centres</li>
+          <li class="anim" style="--i:4">Sewage system maintenance at <strong>Dongola Maternity Hospital</strong></li>
+          <li class="anim" style="--i:5">Construction of toilets and service facilities</li>
+        </ul>
+      </section>
+
+      <!-- 19 · BEFORE / AFTER ───────────────────────────── -->
+      <section class="slide" data-duration="10">
+        <div class="eyebrow anim" style="--i:0">Section Two · Transformation</div>
+        <h2 class="slide-title sm anim" style="--i:1">Before &amp; After</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="ba-row anim" style="--i:3">
+          <div class="ba-col">
+            <div class="ba-label before">◀ Before</div>
+            <div class="ba-images">
+              <div class="gallery-item"><img data-gid="1p9VlUDI4fre5thL2lMq-N4g15ZJfN1YC" data-size="700" alt="Before 1"></div>
+              <div class="gallery-item"><img data-gid="1G1dabMvOPT_iLrvw8VVeUwpqpufeftCa" data-size="700" alt="Before 2"></div>
+              <div class="gallery-item"><img data-gid="1lulqAGiG4EsIq1UQG0OBTVHWsJfLP5TY" data-size="700" alt="Before 3"></div>
+            </div>
+          </div>
+          <div class="ba-col">
+            <div class="ba-label after">After ▶</div>
+            <div class="ba-images">
+              <div class="gallery-item"><img data-gid="1ZB7DoasAGkRoX4m2SQ0HRIcEtt43Jsba" data-size="700" alt="After 1"></div>
+              <div class="gallery-item"><img data-gid="1CvNLWvJHNfl7gmkxw-6OXMNt7iuxAsmA" data-size="700" alt="After 2"></div>
+              <div class="gallery-item"><img data-gid="1dVPGqLPmdA5RY49wNdTsVPc_eOqDnMmW" data-size="700" alt="After 3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 20 · SECTION 3 STATS ──────────────────────────── -->
+      <section class="slide" data-duration="9">
+        <div class="watermark">03</div>
+        <div class="eyebrow anim" style="--i:0">Section Three</div>
+        <h2 class="slide-title anim" style="--i:1">Community Awareness &amp; Household Outreach</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="stat-grid">
+          <div class="stat anim" style="--i:3">
+            <div class="stat-num" data-count="32000">0</div>
+            <div class="stat-label">Households reached via home visits</div>
+          </div>
+          <div class="stat anim" style="--i:4">
+            <div class="stat-num" data-count="300">0</div>
+            <div class="stat-label">Dignity kits distributed</div>
+          </div>
+          <div class="stat anim" style="--i:5">
+            <div class="stat-num" data-count="230">0</div>
+            <div class="stat-label">Households given health insurance</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 21 · SECTION 4 STATS ──────────────────────────── -->
+      <section class="slide" data-duration="9">
+        <div class="watermark">04</div>
+        <div class="eyebrow anim" style="--i:0">Section Four</div>
+        <h2 class="slide-title anim" style="--i:1">Developmental Theatre &amp; Behaviour Change</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="stat-grid">
+          <div class="stat anim" style="--i:3">
+            <div class="stat-num" data-count="1105">0</div>
+            <div class="stat-label">Households reached by health theatre</div>
+          </div>
+          <div class="stat anim" style="--i:4">
+            <div class="stat-num" data-count="523">0</div>
+            <div class="stat-label">Households reached by gender awareness</div>
+          </div>
+          <div class="stat anim" style="--i:5">
+            <div class="stat-num" data-count="435">0</div>
+            <div class="stat-label">Female doctors in specialized sessions</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 22 · THEATRE PHOTOS ───────────────────────────── -->
+      <section class="slide" data-duration="6">
+        <div class="eyebrow anim" style="--i:0">Section Four · In Action</div>
+        <h2 class="slide-title sm anim" style="--i:1">Developmental Theatre Performances</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="gallery g-3 anim" style="--i:3">
+          <div class="gallery-item"><img data-gid="13m5xzm-Rcx6MzUoNx-7YkZsbnIFZEkIM" data-size="900" alt="Theatre 1"></div>
+          <div class="gallery-item"><img data-gid="19hzH2SboCMWO4VWFVuTyCteEPwVqHa4_" data-size="900" alt="Theatre 2"></div>
+          <div class="gallery-item"><img data-gid="1svGy9lg3u6lqbHKZ1SOA-kTj2EpQ-AsT" data-size="900" alt="Theatre 3"></div>
+        </div>
+      </section>
+
+      <!-- 23 · WOMEN'S EMPOWERMENT ──────────────────────── -->
+      <section class="slide" data-duration="8">
+        <div class="watermark">05</div>
+        <div class="eyebrow anim" style="--i:0">Section Five</div>
+        <h2 class="slide-title anim" style="--i:1">Women's Economic Empowerment</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <ul class="bullets">
+          <li class="anim" style="--i:3">Supporting <strong>self-reliance</strong> and improving income</li>
+          <li class="anim" style="--i:4">Contributing to household economic stability</li>
+          <li class="anim" style="--i:5">Enhancing women's participation in community development</li>
+        </ul>
+        <div class="gallery g-3 anim" style="--i:6" style="max-height:220px">
+          <div class="gallery-item"><img data-gid="1qyJlToFBXoOWeiA3e3UjZt419YREk0vx" data-size="900" alt="Empowerment 1"></div>
+          <div class="gallery-item"><img data-gid="1_AkLoxmoxYWlmQYCUAXFP1QzsUshyLT4" data-size="900" alt="Empowerment 2"></div>
+          <div class="gallery-item"><img data-gid="1jSeDSexYi9kentIFt04jOX-jywxDHP9g" data-size="900" alt="Empowerment 3"></div>
+        </div>
+      </section>
+
+      <!-- 24 · INFECTION PREVENTION ─────────────────────── -->
+      <section class="slide" data-duration="9">
+        <div class="watermark">06</div>
+        <div class="eyebrow anim" style="--i:0">Section Six</div>
+        <h2 class="slide-title anim" style="--i:1">Infection Prevention &amp; Control</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <ul class="bullets">
+          <li class="anim" style="--i:3">Trained medical personnel at <strong>Dongola Specialized Hospital</strong></li>
+          <li class="anim" style="--i:4">Provided smart tablet devices for the <strong>Music Aid Sepsis Guard</strong></li>
+        </ul>
+        <div class="badge anim" style="--i:5">
+          <div class="badge-icon">★</div>
+          <div class="badge-text">
+            <strong>First government hospital in Sudan</strong> to deploy a technology-assisted early sepsis detection system
+          </div>
+        </div>
+      </section>
+
+      <!-- 25 · SEPIS GUARD + TABLETS ────────────────────── -->
+      <section class="slide" data-duration="6">
+        <div class="eyebrow anim" style="--i:0">Section Six · Technology</div>
+        <h2 class="slide-title sm anim" style="--i:1">Music Aid Sepsis Guard &amp; Smart Tablets</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <div class="gallery g-2 anim" style="--i:3">
+          <div class="gallery-item"><img data-gid="1XB_08PIjf3sx71rD45GPN60IwssPkVQO" data-size="1000" alt="Sepsis Guard"></div>
+          <div class="gallery-item"><img data-gid="1NOcyI59wHFgqjb40EWoJMYIFCwxxeqhd" data-size="1000" alt="Smart Tablets"></div>
+        </div>
+      </section>
+
+      <!-- 26 · PARTNERSHIP SUMMARY ──────────────────────── -->
+      <section class="slide" data-duration="9">
+        <div class="eyebrow anim" style="--i:0">In Summary</div>
+        <h2 class="slide-title anim" style="--i:1">A Model of Humanitarian Partnership</h2>
+        <div class="divider anim" style="--i:2"></div>
+        <ul class="bullets">
+          <li class="anim" style="--i:3">Improving maternal and newborn health</li>
+          <li class="anim" style="--i:4">Rehabilitating healthcare facilities</li>
+          <li class="anim" style="--i:5">Strengthening healthcare personnel capacity</li>
+          <li class="anim" style="--i:6">Expanding community health awareness</li>
+          <li class="anim" style="--i:7">Introducing innovation in infection prevention and control</li>
+        </ul>
+      </section>
+
+      <!-- 27 · FINALE ───────────────────────────────────── -->
+      <section class="slide title-slide" data-duration="6">
+        <div class="eyebrow anim" style="--i:0">The Impact</div>
+        <h1 class="anim" style="--i:1" style="font-size:72px">Healthier.<br>Safer.<br>More Resilient.</h1>
+        <div class="rule anim" style="--i:2"></div>
+        <div class="subtitle anim" style="--i:3">Thousands of households. Lasting benefits.</div>
+        <div class="credit anim" style="--i:4">SRCS — Northern State Branch · Swedish Red Cross · Radiohjälpen</div>
+      </section>
+
+    </div>
+
+    <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="hud">
+      <button class="hud-btn" id="prev" title="Previous (←)">‹</button>
+      <button class="hud-btn" id="play" title="Play / Pause (P)">⏸</button>
+      <button class="hud-btn" id="next" title="Next (→)">›</button>
+      <div class="hud-counter"><span id="cur">1</span> / <span id="total">27</span></div>
+      <button class="hud-btn" id="fs" title="Fullscreen (F)">⛶</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Google Drive image loader ─────────────────────────
+  // Turns <img data-gid="FILE_ID"> into a working URL.
+  // Supports `data-size` (wNNN) — default 1200px.
+  function loadDriveImages() {
+    document.querySelectorAll('img[data-gid]').forEach(img => {
+      const id   = img.dataset.gid;
+      const size = img.dataset.size || 1200;
+      img.src    = `https://drive.google.com/thumbnail?id=${id}&sz=w${size}`;
+      img.loading = 'lazy';
+      img.onerror = () => {
+        // Mark the nearest container with .error for a graceful fallback
+        const container = img.closest('.image-frame, .gallery-item, .logo-slot');
+        if (container) container.classList.add('error');
+      };
+    });
+  }
+  loadDriveImages();
+
+  const stage        = document.getElementById('stage');
+  const slides       = Array.from(document.querySelectorAll('.slide'));
+  const progressFill = document.getElementById('progressFill');
+  const curEl        = document.getElementById('cur');
+  const totalEl      = document.getElementById('total');
+  const playBtn      = document.getElementById('play');
+
+  let current   = 0;
+  let playing   = true;
+  let rafId     = null;
+  let startTime = 0;
+  let elapsed   = 0;
+  let duration  = 0;
+
+  totalEl.textContent = slides.length;
+
+  // ── Scale stage to fit viewport ────────────────────────
+  function fit() {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  // ── Counter animation ─────────────────────────────────
+  function animateCounter(el, target) {
+    const dur   = 1600;
+    const start = performance.now();
+    el.textContent = '0';
+    function frame(now) {
+      const t     = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.round(target * eased).toLocaleString();
+      if (t < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ── Progress ticker ───────────────────────────────────
+  function tick(now) {
+    const t = (now - startTime + elapsed) / (duration * 1000);
+    if (t >= 1) {
+      progressFill.style.width = '100%';
+      if (current < slides.length - 1) {
+        setTimeout(() => activate(current + 1), 260);
+      } else {
+        playing = false;
+        updatePlayBtn();
+      }
+      return;
+    }
+    progressFill.style.width = `${t * 100}%`;
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startProgress() {
+    cancelAnimationFrame(rafId);
+    elapsed   = 0;
+    duration  = parseFloat(slides[current].dataset.duration || 6);
+    startTime = performance.now();
+    progressFill.style.width = '0%';
+    if (playing) rafId = requestAnimationFrame(tick);
+  }
+
+  // ── Slide activation ──────────────────────────────────
+  const countersSeen = new Set();
+
+  function activate(index) {
+    index = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((s, i) => s.classList.toggle('active', i === index));
+    current = index;
+    curEl.textContent = index + 1;
+
+    if (!countersSeen.has(index)) {
+      countersSeen.add(index);
+      slides[index].querySelectorAll('[data-count]').forEach(el => {
+        animateCounter(el, parseInt(el.dataset.count, 10));
+      });
+    }
+    startProgress();
+  }
+
+  // ── Controls ──────────────────────────────────────────
+  const next = () => activate(current + 1);
+  const prev = () => activate(current - 1);
+
+  function updatePlayBtn() { playBtn.textContent = playing ? '⏸' : '▶'; }
+
+  function togglePlay() {
+    playing = !playing;
+    updatePlayBtn();
+    if (playing) {
+      startTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    } else {
+      elapsed += performance.now() - startTime;
+      cancelAnimationFrame(rafId);
+    }
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }
+
+  document.getElementById('next').addEventListener('click', next);
+  document.getElementById('prev').addEventListener('click', prev);
+  playBtn.addEventListener('click', togglePlay);
+  document.getElementById('fs').addEventListener('click', toggleFullscreen);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft')  { e.preventDefault(); prev(); }
+    else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    else if (e.key === 'p' || e.key === 'P') togglePlay();
+  });
+
+  // ── Boot ──────────────────────────────────────────────
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => activate(0));
+  });
+})();
+</script>
+</body>
+</html>
